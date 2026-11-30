@@ -42,14 +42,20 @@ def validate_ellipsoid(
     if spatial_dim == 0:
         raise ValueError("Must define space axes in order to have ellipsoid data")
 
-    if covariance.ndim != (exp_dim := spatial_dim + 1):
+    if covariance.ndim != 3:
         raise ValueError(
-            f"Ellipsoid covariance matrix must have {exp_dim} dimensions, got {covariance.ndim}"
+            f"Ellipsoid covariance matrix must have 3 dimensions, got {covariance.ndim}"
         )
 
     if covariance.shape[1] != covariance.shape[2]:
         raise ValueError(
             f"Spatial dimensions of covariance matrix must be equal, got {covariance.shape[1:]}"
+        )
+
+    if covariance.shape[1] != spatial_dim:
+        raise ValueError(
+            "The size of the last two dimensions of the covariance matrix must equal the spatial "
+            f"dim, Got {covariance.shape[1]} expected {spatial_dim}"
         )
 
     present = covariance if missing is None else covariance[~missing]
