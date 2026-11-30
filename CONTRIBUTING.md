@@ -61,17 +61,17 @@ pytest
 >   versions in `pyproject.toml`, to ensure that you've accurately pinned deps.
 > - `uv run -p 3.X`: Test against Python version `3.X`
 >
-> For example, to run tests on python 3.10, using minimum stated deps:
+> For example, to run tests on python 3.11, using minimum stated deps:
 >
 > ```sh
-> uv run -p 3.10 --resolution lowest-direct pytest
+> uv run -p 3.11 --resolution lowest-direct pytest
 > ```
 >
 > and... if you wanted to *further* ensure that no `dev` dependencies are "accidentally"
 > causing your tests to pass by being included, the bare minimum env would be:
 >
 > ```sh
-> uv run -p 3.10 --resolution lowest-direct --no-dev --group test pytest
+> uv run -p 3.11 --resolution lowest-direct --no-dev --group test pytest
 > # where '--group test' could also be '--group test-third-party'
 > ```
 
@@ -136,7 +136,7 @@ determined automatically based on the tag (using `setuptools-scm`). This workflo
 will only push `geff` not `geff-spec`. 
 
 > [!TIP]
-> If this `geff` release includes an update to `geff-spec` that will change the last two numbers of the version. Remember to change the upper pin on `geff-spec` in the `geff` dependencies.
+> If this `geff` release includes an update to `geff-spec` that will change the last two numbers of the version. Remember to change both the lower and upper pins on `geff-spec` in the `geff` dependencies (e.g. `geff-spec>=1.3,<1.4` for a `vX.Y.Z.1.3` release). The new `geff-spec` must be released to PyPI first, since CI tests the `geff` wheel against the oldest `geff-spec` the pin allows.
 
 ```sh
 git tag -a v1.0.0.1.0 -m v1.0.0.1.0
