@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -671,6 +671,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#geff.convert.convert_ctc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;convert_ctc
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#geff.convert.csv_to_geff" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1287,6 +1298,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#geff.convert.convert_ctc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;convert_ctc
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#geff.convert.csv_to_geff" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1605,6 +1627,264 @@ missing the edge_source_col or edge_target_col columns.</p>
 <div class="doc doc-object doc-function">
 
 
+<h2 id="geff.convert.convert_ctc" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">convert_ctc</span>
+
+
+</h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">convert_ctc</span><span class="p">(</span>
+    <span class="n">ctc_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+    <span class="n">image_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+    <span class="n">zarr_path</span><span class="p">:</span> <span class="n">StoreLike</span><span class="p">,</span>
+    <span class="n">label_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"segmentation"</span><span class="p">,</span>
+    <span class="n">tczyx</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">overwrite</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">pixel_size</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pixel_unit</span><span class="p">:</span> <span class="n">SpaceUnits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">time_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">time_unit</span><span class="p">:</span> <span class="n">TimeUnits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">num_scale_levels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">min_chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_SPATIAL_CHUNK_SIZE</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Convert a CTC dataset (raw images, segmentation and tracks) to an OME-Zarr and a GEFF.</p>
+<p>The raw images are written to the OME-Zarr image at <code>zarr_path</code>, and the segmentation
+is written inside it as a label image following the OME-Zarr labels convention::</p>
+<pre><code>zarr_path
+├── zarr.json          # image metadata
+├── 0/                 # image array
+├── labels/
+│   ├── zarr.json      # lists the label images
+│   └── &lt;label_name&gt;/  # segmentation, with `image-label.source` pointing at the image
+└── tracks.geff        # the tracks, whose related objects point at the segmentation
+</code></pre>
+<p>Lower-resolution scales (<code>1/</code>, <code>2/</code>, ...) are generated for the image (block mean)
+until each spatial dimension fits in a single chunk. The segmentation is deliberately
+kept single-scale so that only the original, unaltered labels are distributed.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>ctc_path</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" title="pathlib.Path" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path">Path</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The path to the CTC directory with the tracks file and segmentation tiffs.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>image_dir</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" title="pathlib.Path" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path">Path</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The path to the directory with the raw image tiffs.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>zarr_path</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" title="zarr.storage.StoreLike" href="https://zarr.readthedocs.io/en/stable/api/zarr/storage/#zarr.storage.StoreLike">StoreLike</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The path or local store of the OME-Zarr image to write. Stores without a
+local path (e.g. in-memory) are not supported.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>label_name</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The name of the segmentation inside the OME-Zarr <code>labels/</code> group.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;segmentation&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tczyx</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Expand data to make it (T, C, Z, Y, X) otherwise it's (T,) + Frame shape.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>overwrite</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether to overwrite existing output (the OME-Zarr and the GEFF).</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pixel_size</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a>[<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Physical size of a pixel along each spatial dimension (z, y, x or y, x).
+Defaults to 1.0.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pixel_unit</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            SpaceUnits (geff_spec._valid_values.SpaceUnits)" href="../../geff_spec/#geff_spec.SpaceUnits">SpaceUnits</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unit of <code>pixel_size</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>time_scale</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Physical time between frames. Defaults to 1.0.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>time_unit</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            TimeUnits (geff_spec._valid_values.TimeUnits)" href="../../geff_spec/#geff_spec.TimeUnits">TimeUnits</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unit of <code>time_scale</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>num_scale_levels</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Total number of image levels including the base. If None, chosen
+so the coarsest level fits in a single <code>chunk_size</code> spatial chunk.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>min_chunk_size</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Spatial chunk size of the new image levels, also used when auto-computing
+the number of levels. Scale 0 is left as written, so it should have been
+written with :func:<code>default_chunks_and_shards</code> to match.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="geff.convert._scale_pyramid.DEFAULT_SPATIAL_CHUNK_SIZE">DEFAULT_SPATIAL_CHUNK_SIZE</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="geff.convert.csv_to_geff" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">csv_to_geff</span>
 
@@ -1819,13 +2099,16 @@ Defaults to "target".</p>
     <span class="n">output_store</span><span class="p">:</span> <span class="n">StoreLike</span><span class="p">,</span>
     <span class="n">ctzyx</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">overwrite</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n">zarr_format</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
+    <span class="n">pixel_size</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pixel_unit</span><span class="p">:</span> <span class="n">SpaceUnits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">time_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">time_unit</span><span class="p">:</span> <span class="n">TimeUnits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Convert a CTC file to a Zarr file.</p>
+        <p>Convert a CTC file to an OME-Zarr image.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1864,7 +2147,8 @@ Defaults to "target".</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The path to the Zarr file.</p>
+                <p>The path or local store to write the OME-Zarr image to.
+Stores without a local path (e.g. in-memory) are not supported.</p>
               </div>
             </td>
             <td>
@@ -1876,7 +2160,7 @@ Defaults to "target".</p>
                 <code>ctzyx</code>
             </td>
             <td>
-                  <code>(<span title="optional">optional</span>, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a>)</code>
+                  <code>(optional, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a>)</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1893,7 +2177,7 @@ otherwise it's (T,) + Frame shape. Defaults to False.</p>
                 <code>overwrite</code>
             </td>
             <td>
-                  <code>(<span title="optional">optional</span>, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a>)</code>
+                  <code>(optional, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a>)</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1907,19 +2191,67 @@ Defaults to False.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>zarr_format</code>
+                <code>pixel_size</code>
             </td>
             <td>
-                  <code>(<span title="optional">optional</span>, <a class="autorefs autorefs-external" title="typing.Literal" href="https://docs.python.org/3/library/typing.html#typing.Literal">Literal</a>[2, 3])</code>
+                  <code>(optional, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a>[<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a>])</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The zarr specification to use when writing the zarr.
-Defaults to 3.</p>
+                <p>Physical size of a pixel along each spatial
+dimension (z, y, x or y, x). Defaults to 1.0.</p>
               </div>
             </td>
             <td>
-                  <code>3</code>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pixel_unit</code>
+            </td>
+            <td>
+                  <code>optional</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unit of <code>pixel_size</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>time_scale</code>
+            </td>
+            <td>
+                  <code>(optional, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a>)</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Physical time between frames. Defaults to 1.0.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>time_unit</code>
+            </td>
+            <td>
+                  <code>optional</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unit of <code>time_scale</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
@@ -2123,13 +2455,18 @@ ID columns and any number of property columns.</p>
     <span class="n">segmentation_store</span><span class="p">:</span> <span class="n">StoreLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">tczyx</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">overwrite</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n">zarr_format</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
+    <span class="n">pixel_size</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pixel_unit</span><span class="p">:</span> <span class="n">SpaceUnits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">time_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">time_unit</span><span class="p">:</span> <span class="n">TimeUnits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">raw_image_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Convert a CTC file to a GEFF file.</p>
+<p>Segmentation is written to a OME-Zarr v0.6 and the GEFF defaults to zarr v3 as a result.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2184,8 +2521,10 @@ ID columns and any number of property columns.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The path or store to save the segmentation to.
-                If not provided, it won't be exported.</p>
+                <p>The path or local store to save the segmentation to, written as
+                an OME-Zarr label image (always Zarr v3, <code>zarr_format</code> does not
+                apply). Stores without a local path (e.g. in-memory) are not
+                supported. If not provided, it won't be exported.</p>
               </div>
             </td>
             <td>
@@ -2226,19 +2565,85 @@ ID columns and any number of property columns.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>zarr_format</code>
+                <code>pixel_size</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-external" title="typing.Literal" href="https://docs.python.org/3/library/typing.html#typing.Literal">Literal</a>[2, 3]</code>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a>[<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The zarr specification to use when writing the zarr.
-Defaults to 3.</p>
+                <p>Physical size of a pixel along each spatial dimension (z, y, x or y, x),
+stored in the label image metadata. Defaults to 1.0.</p>
               </div>
             </td>
             <td>
-                  <code>3</code>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pixel_unit</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            SpaceUnits (geff_spec._valid_values.SpaceUnits)" href="../../geff_spec/#geff_spec.SpaceUnits">SpaceUnits</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unit of <code>pixel_size</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>time_scale</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Physical time between frames. Defaults to 1.0.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>time_unit</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            TimeUnits (geff_spec._valid_values.TimeUnits)" href="../../geff_spec/#geff_spec.TimeUnits">TimeUnits</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unit of <code>time_scale</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>raw_image_path</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Path of the source image group, relative to the segmentation label image,
+stored as <code>image-label.source.image</code> (e.g. "../../" for a label in the <code>labels/</code>
+group of the image). If not provided, no source is recorded.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
@@ -2645,7 +3050,7 @@ into separate columns with the name "{prop_name}_{dim_index}"</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.indexes"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       
