@@ -403,9 +403,8 @@ def convert_ctc(
         │   └── <label_name>/  # segmentation, with `image-label.source` pointing at the image
         └── tracks.geff        # the tracks, whose related objects point at the segmentation
 
-    Lower-resolution scales (``1/``, ``2/``, ...) are generated for the image (block mean)
-    until each spatial dimension fits in a single chunk. The segmentation is deliberately
-    kept single-scale so that only the original, unaltered labels are distributed.
+    Lower-resolution scales (``1/``, ``2/``, ...) are generated for the image (block mean) and
+    the segmentation (block mode) until each spatial dimension fits in a single chunk.
 
     Args:
         ctc_path: The path to the CTC directory with the tracks file and segmentation tiffs.
@@ -463,4 +462,10 @@ def convert_ctc(
         zarr.open_group(image_path, mode="r+"),
         num_levels=num_scale_levels,
         chunk_size=min_chunk_size,
+    )
+    generate_scale_pyramid(
+        zarr.open_group(label_path, mode="r+"),
+        num_levels=num_scale_levels,
+        chunk_size=min_chunk_size,
+        is_label=True,
     )

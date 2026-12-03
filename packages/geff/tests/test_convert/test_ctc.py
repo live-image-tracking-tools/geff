@@ -567,6 +567,23 @@ class Test_convert_ctc:
             )
         ]
 
+    def test_image_and_labels_both_get_scale_pyramids(self, tmp_path: Path) -> None:
+        ctc_path, image_dir = _create_ctc_and_image_dirs(tmp_path)
+        zarr_path = tmp_path / "root.zarr"
+
+        convert_ctc(ctc_path, image_dir, zarr_path, min_chunk_size=2, num_scale_levels=2)
+
+        label_path = zarr_path / "labels" / "segmentation"
+        expected_segm = np.stack([tifffile.imread(p) for p in sorted(ctc_path.glob("*.tif"))])
+        for path in (zarr_path, label_path):
+            ome = json.loads((path / "zarr.json").read_text())["attributes"]["ome"]
+            assert [d["path"] for d in ome["multiscales"][0]["datasets"]] == ["0", "1"]
+        assert zarr.open_array(label_path / "1", mode="r").shape[0] == expected_segm.shape[0]
+        # block mode never invents ids
+        assert set(np.unique(zarr.open_array(label_path / "1", mode="r")[...])) <= set(
+            np.unique(expected_segm)
+        )
+
     def test_output_is_valid_ome_zarr(self, tmp_path: Path) -> None:
         import yaozarrs
 
