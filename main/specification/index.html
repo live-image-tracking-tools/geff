@@ -1632,6 +1632,16 @@ the "Variable length properties" section of the Specification for more informati
           </div>
         </li>
         <li class="doc-section-item field-body">
+            <b><code>mesh</code></b>
+              (<code><a class="autorefs autorefs-internal" title="            Mesh (geff_spec._mesh.Mesh)" href="../reference/geff_spec/#geff_spec.Mesh">Mesh</a> | None</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Specification of node properties that encode a triangular mesh</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
             <b><code>track_node_props</code></b>
               (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a>[<a class="autorefs autorefs-external" title="typing.Literal" href="https://docs.python.org/3/library/typing.html#typing.Literal">Literal</a>[&#39;lineage&#39;, &#39;tracklet&#39;], <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a>] | None</code>, default:
                   <code>None</code>
@@ -1728,7 +1738,7 @@ The dictionary can store one or both of 'tracklet' or 'lineage' keys.</p>
 <p>When writing a graph with missing properties to the geff format, you must fill in a dummy value in the <code>values</code> array for the nodes that are missing the property, in order to keep the indices aligned with the node ids.</p>
 </div>
 <h4 id="shape-properties">Shape properties</h4>
-<p>Geff provides special support for predefined shape properties, although they are not required. These currently include <code>sphere</code>, <code>ellipsoid</code> and <code>polygon</code>. Values can be marked as <code>missing</code>, and a geff graph may contain multiple different shape properties. Units of shapes are assumed to be the same as the units on the spatial axes. Otherwise, shape properties are identical to other properties from a storage specification perspective. </p>
+<p>Geff provides special support for predefined shape properties, although they are not required. These currently include <code>sphere</code>, <code>ellipsoid</code>, <code>polygon</code> and <code>mesh</code>. Values can be marked as <code>missing</code>, and a geff graph may contain multiple different shape properties. Units of shapes are assumed to be the same as the units on the spatial axes. Otherwise, shape properties are identical to other properties from a storage specification perspective. </p>
 <ul>
 <li>
 <p><code>sphere</code>: Hypersphere in n spatial dimensions, defined by a scalar radius. </p>
@@ -1738,6 +1748,9 @@ The dictionary can store one or both of 'tracklet' or 'lineage' keys.</p>
 </li>
 <li>
 <p><code>polygon</code>: Defined by a series of points matching the dimensionality of the spatial axes. Each point is defined relative to the spatial position of the node itself.</p>
+</li>
+<li>
+<p><code>mesh</code>: Defined by a triangular mesh, with at least a 2D array of vertices and a 2D array of triangle indices. Surface meshes are used to define 3D shapes. Vertex positions are defined relative to the spatial position of the node.</p>
 </li>
 </ul>
 <h4 id="variable-length-properties">Variable length properties</h4>
@@ -1773,19 +1786,36 @@ Edges should be unique (no multiple edges between the same two nodes) and edges 
                     <span class="n">values</span> <span class="c1"># shape: (N,) dtype: float32</span>
                 <span class="n">x</span><span class="o">/</span>
                     <span class="n">values</span> <span class="c1"># shape: (N,) dtype: float32</span>
+                <span class="n">color</span><span class="o">/</span>
+                    <span class="n">values</span> <span class="c1"># shape: (N, 4) dtype: float32</span>
+                    <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
                 <span class="n">radius</span><span class="o">/</span>
                     <span class="n">values</span> <span class="c1"># shape: (N,) dtype: int | float</span>
                     <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
                 <span class="n">covariance3d</span><span class="o">/</span>
                     <span class="n">values</span> <span class="c1"># shape: (N, 3, 3) dtype: float</span>
                     <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
-                <span class="n">color</span><span class="o">/</span>
-                    <span class="n">values</span> <span class="c1"># shape: (N, 4) dtype: float32</span>
-                    <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
                 <span class="n">polygon</span><span class="o">/</span>
                     <span class="n">data</span> <span class="c1"># shape: (V,) dtype: any, V is the length of all the flattened entries</span>
                     <span class="n">values</span> <span class="c1"># shape: (N, ndim + 1) dtype: int64, ndim is number of dimensions in each entry array</span>
                     <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
+                <span class="n">mesh_vertices</span><span class="o">/</span>
+                    <span class="n">data</span> <span class="c1"># shape: (L,) dtype: float32, L is the length of all the flattened entries (sum over nodes of n_vertices * 3)</span>
+                    <span class="n">values</span> <span class="c1"># shape: (N, 3) dtype: uint64, each row is [offset, n_vertices, 3]</span>
+                    <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
+                <span class="n">mesh_triangles</span><span class="o">/</span>
+                    <span class="n">data</span> <span class="c1"># shape: (L,) dtype: int64, L is the length of all the flattened entries (sum over nodes of n_triangles * 3)</span>
+                    <span class="n">values</span> <span class="c1"># shape: (N, 3) dtype: uint64, each row is [offset, n_triangles, 3]</span>
+                    <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
+                <span class="n">mesh_vertex_normals</span><span class="o">/</span> <span class="c1"># optional</span>
+                    <span class="n">data</span> <span class="c1"># shape: (L,) dtype: float32, L is the length of all the flattened entries (sum over nodes of n_vertices * 3)</span>
+                    <span class="n">values</span> <span class="c1"># shape: (N, 3) dtype: uint64, each row is [offset, n_vertices, 3]</span>
+                    <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
+                <span class="n">mesh_triangle_normals</span><span class="o">/</span> <span class="c1"># optional</span>
+                    <span class="n">data</span> <span class="c1"># shape: (L,) dtype: float32, L is the length of all the flattened entries (sum over nodes of n_triangles * 3)</span>
+                    <span class="n">values</span> <span class="c1"># shape: (N, 3) dtype: uint64, each row is [offset, n_triangles, 3]</span>
+                    <span class="n">missing</span> <span class="c1"># shape: (N,) dtype: bool</span>
+
         <span class="n">edges</span><span class="o">/</span>
             <span class="n">ids</span>  <span class="c1"># shape: (E, 2) dtype: uint64</span>
             <span class="n">props</span><span class="o">/</span>
@@ -1834,6 +1864,13 @@ Edges should be unique (no multiple edges between the same two nodes) and edges 
     // predefined node attributes for storing detections as spheres or ellipsoids
     "sphere": "radius", // optional
     "ellipsoid": "covariance3d", // optional
+    "mesh": { // optional
+      "vertices": "mesh_vertices",
+      "triangles": "mesh_triangles",
+      "vertex_normals": "mesh_vertex_normals", // optional
+      "triangle_normals": "mesh_triangle_normals" // optional
+      // "vertex_axes": ["x", "y", "z"] // optional, defaults to the order of the spatial axes in `axes`
+    },
     "display_hints": {
       "display_horizontal": "x",
       "display_vertical": "y",
@@ -1865,6 +1902,7 @@ Edges should be unique (no multiple edges between the same two nodes) and edges 
         "varlength": false,
         "unit": "micrometer"
       },
+      "color": { "identifier": "color", "dtype": "float32", "varlength": false },
       "radius": {
         "identifier": "radius",
         "dtype": "float32",
@@ -1876,7 +1914,26 @@ Edges should be unique (no multiple edges between the same two nodes) and edges 
         "dtype": "float32",
         "varlength": false
       },
-      "color": { "identifier": "color", "dtype": "float32", "varlength": false }
+      "mesh_vertices": {
+        "identifier": "mesh_vertices",
+        "dtype": "float32",
+        "varlength": true
+      },
+      "mesh_triangles": {
+        "identifier": "mesh_triangles",
+        "dtype": "int64",
+        "varlength": true
+      },
+      "mesh_vertex_normals": {
+        "identifier": "mesh_vertex_normals",
+        "dtype": "float32",
+        "varlength": true
+      },
+      "mesh_triangle_normals": {
+        "identifier": "mesh_triangle_normals",
+        "dtype": "float32",
+        "varlength": true
+      }
     },
     "edge_props_metadata": {
       "distance": {
