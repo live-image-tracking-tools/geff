@@ -90,6 +90,10 @@ class Test_validate_ellipsoid:
         ):
             validate_ellipsoid(arr, self.axes_2d)
 
+    def test_3d_data(self):
+        arr = np.tile(np.diag([1.0, 2.0, 3.0]), (10, 1, 1))  # shape (10, 3, 3)
+        validate_ellipsoid(arr, self.axes_3d)
+
 
 class Test_validate_sphere:
     def test_not_1d(self):
