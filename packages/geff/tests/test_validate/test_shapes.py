@@ -58,11 +58,19 @@ class Test_validate_ellipsoid:
             validate_ellipsoid(arr, self.axes_2d)
 
     def test_ndim(self):
-        arr = np.ones((10, 2, 2))
+        # A single (d, d) matrix has ndim 2, not 3, and must be rejected.
+        arr = np.eye(2)
         with pytest.raises(
             ValueError, match=r"Ellipsoid covariance matrix must have .* dimensions"
         ):
             validate_ellipsoid(arr, self.axes_3d)
+
+    def test_matrix_size_must_match_spatial_dim(self):
+        # A 2D graph carrying 3x3 matrices must be rejected now that the
+        # matrix size is checked against the spatial dim.
+        arr = np.tile(np.diag([1.0, 2.0, 3.0]), (10, 1, 1))  # shape (10, 3, 3)
+        with pytest.raises(ValueError, match="must equal the spatial dim"):
+            validate_ellipsoid(arr, self.axes_2d)
 
     def test_symmetric(self):
         arr = np.ones((10, 2, 2))
