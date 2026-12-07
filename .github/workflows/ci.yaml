@@ -146,8 +146,12 @@ jobs:
   # Test the built geff wheel against the oldest geff-spec its pin allows, from PyPI.
   # The other jobs resolve geff-spec to the workspace copy via [tool.uv.sources],
   # so they can't catch a geff-spec lower bound that is too low.
+  # Only runs for geff release tags (and on demand): during development, new spec
+  # features legitimately outrun the last published geff-spec, so this would fail
+  # on every PR that bumps the pin before the spec release exists.
   test-min-geff-spec:
     name: geff wheel with oldest allowed geff-spec
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -210,7 +214,7 @@ jobs:
   upload-geff-to-pypi:
     if: success() && startsWith(github.ref, 'refs/tags/v') && github.event_name != 'schedule'
     name: Upload package to PyPI
-    needs: build-and-inspect-package
+    needs: [build-and-inspect-package, test-min-geff-spec]
     runs-on: ubuntu-latest
     permissions:
       id-token: write # this permission is required for trusted publishing
