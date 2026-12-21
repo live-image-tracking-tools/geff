@@ -56,7 +56,7 @@ jobs:
           pr-number: ${{ steps.pr.outputs.number }}
           comment: false # built-in comment only works on pull_request events
 
-      - uses: marocchino/sticky-pull-request-comment@v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@v4.0.2
         with:
           header: pr-preview
           number_force: ${{ steps.pr.outputs.number }}
