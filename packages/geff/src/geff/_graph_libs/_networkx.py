@@ -25,42 +25,50 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def _set_property_values(
-    graph: nx.Graph,
-    ids: NDArray[Any],
-    name: str,
-    prop_dict: PropDictNpArray,
-    nodes: bool = True,
-) -> None:
-    """Add properties in-place to a networkx graph's
-    nodes or edges by creating attributes on the nodes/edges
+def _build_property_dicts(
+    n_items: int,
+    props: dict[str, PropDictNpArray],
+) -> list[dict[str, Any]]:
+    """Build per-node or per-edge attribute dictionaries from GEFF property arrays.
+
+    Filters missing values and converts non-varlength arrays to Python scalars or lists
+    in NumPy before populating per-item attribute dictionaries.
 
     Args:
-        graph (nx.DiGraph): The networkx graph, already populated with nodes or edges,
-            that needs properties added
-        ids (np.ndarray): Node or edge ids from Geff. If nodes, 1D. If edges, 2D.
-        name (str): The name of the property.
-        prop_dict (PropDict[np.ndarray]): A dictionary containing a "values" key with
-            an array of values and an optional "missing" key for missing values.
-        nodes (bool, optional): If True, extract and set node properties.  If False,
-            extract and set edge properties. Defaults to True.
+        n_items (int): Number of nodes or edges.
+        props (dict[str, PropDictNpArray]): Mapping of property names to dictionaries
+            containing a ``"values"`` array and an optional ``"missing"`` boolean array.
+
+    Returns:
+        list[dict[str, Any]]: A list of length ``n_items`` where each dictionary holds
+            the non-missing attributes for the corresponding node or edge.
     """
-    values = prop_dict["values"]
-    varlength = np.issubdtype(values.dtype, np.object_)
-    for idx in range(len(ids)):
-        _id = ids[idx]
-        val = prop_dict["values"][idx]
-        # If property is sparse and missing for this node, skip setting property
-        ignore = prop_dict["missing"][idx] if prop_dict["missing"] is not None else False
-        if not ignore:
-            # if varlength, store numpy arrays on graph. Otherwise,
-            # Get either individual item or list instead of setting with np.array
-            value = val if varlength else val.tolist()
-            if nodes:
-                graph.nodes[_id.item()][name] = value
-            else:
-                source, target = _id.tolist()
-                graph.edges[source, target][name] = value
+    props_per_item: list[dict[str, Any]] = [{} for _ in range(n_items)]
+    if n_items == 0 or not props:
+        return props_per_item
+
+    for name, prop_dict in props.items():
+        values = prop_dict["values"]
+        missing = prop_dict["missing"]
+        varlength = np.issubdtype(values.dtype, np.object_)
+
+        if missing is None:
+            # If varlength, store numpy arrays on the graph; otherwise convert the
+            # full array to native Python scalars or lists in one call.
+            python_values: list[Any] = list(values) if varlength else values.tolist()
+            for item_props, value in zip(props_per_item, python_values, strict=True):
+                item_props[name] = value
+        else:
+            valid_mask = ~np.asarray(missing, dtype=bool)
+            valid_indices = np.flatnonzero(valid_mask)
+            if len(valid_indices) == 0:
+                continue
+            valid_values = values[valid_mask]
+            python_values = list(valid_values) if varlength else valid_values.tolist()
+            for idx, value in zip(valid_indices.tolist(), python_values, strict=True):
+                props_per_item[idx][name] = value
+
+    return props_per_item
 
 
 # NOTE: see _api_wrapper.py read/write/construct for docs
@@ -77,15 +85,26 @@ class NxBackend(Backend):
         node_props: dict[str, PropDictNpArray],
         edge_props: dict[str, PropDictNpArray],
     ) -> nx.Graph | nx.DiGraph:
-        graph = nx.DiGraph() if metadata.directed else nx.Graph()
+        graph: nx.Graph[Any] = nx.DiGraph() if metadata.directed else nx.Graph()
 
-        graph.add_nodes_from(node_ids.tolist())
-        for name, prop_dict in node_props.items():
-            _set_property_values(graph, node_ids, name, prop_dict, nodes=True)
+        if len(node_ids) > 0:
+            py_node_ids = node_ids.tolist()
+            if node_props:
+                props_per_node = _build_property_dicts(len(py_node_ids), node_props)
+                graph.add_nodes_from(zip(py_node_ids, props_per_node, strict=True))
+            else:
+                graph.add_nodes_from(py_node_ids)
 
-        graph.add_edges_from(edge_ids.tolist())
-        for name, prop_dict in edge_props.items():
-            _set_property_values(graph, edge_ids, name, prop_dict, nodes=False)
+        if len(edge_ids) > 0:
+            py_edge_ids = edge_ids.tolist()
+            if edge_props:
+                props_per_edge = _build_property_dicts(len(py_edge_ids), edge_props)
+                graph.add_edges_from(
+                    (source, target, props)
+                    for (source, target), props in zip(py_edge_ids, props_per_edge, strict=True)
+                )
+            else:
+                graph.add_edges_from(py_edge_ids)
 
         return graph
 
